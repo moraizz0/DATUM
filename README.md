@@ -24,7 +24,7 @@ A validação é repetida em cada camada de propósito: o front-end pode ser con
 ## Tecnologias
 
 - Front-end: Vue 3, Vite, Pinia, Vue Router, Axios, Tailwind CSS, Chart.js, xlsx
-- Back-end: Java 21, Spring Boot 3.5, Spring Security, JWT, JPA
+- Back-end: Java, Spring Boot, Spring Security, JWT, JPA
 - Análise de dados: Python, FastAPI, pandas, SQLAlchemy
 - Banco de dados: PostgreSQL (Azure Database for PostgreSQL)
 
@@ -87,8 +87,6 @@ ETL_ENABLED=true
 ETL_URL=http://localhost:8000/etl
 ETL_KEY=a-chave-gerada
 ```
-
-O arquivo `.env` do back-end deve ficar na mesma pasta do `pom.xml`. Evite `\` e aspas nos valores. Se `ETL_ENABLED` ficar `false`, a planilha é apenas validada e nada é gravado.
 
 ### frontend/.env
 
