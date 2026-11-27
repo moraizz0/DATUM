@@ -1,233 +1,220 @@
 # Datum
 
-Sistema web que lê planilhas de clientes e gera indicadores e insights para apoiar a tomada de decisão da empresa.
+Aplicação web que lê planilhas comerciais de clientes, valida os dados, calcula indicadores estatísticos e mostra o resultado em um dashboard e em uma tela de insights. O usuário vê os erros da planilha antes do envio, e somente os dados válidos são gravados.
 
-Projeto Integrador individual do segundo semestre do curso de Análise e Desenvolvimento de Sistemas (SENAI).
+Projeto Integrador do curso de Análise e Desenvolvimento de Sistemas (ADS), SENAI. A documentação de cada camada está no README da sua pasta.
 
-## Como funciona
+## Endereços
 
-O usuário envia uma planilha de clientes. O sistema valida os dados, calcula estatísticas e mostra o resultado em um dashboard e em uma tela de insights.
+| Serviço | Produção | Local |
+|---|---|---|
+| Aplicação (front-end) | PREENCHER após o deploy | http://localhost:5173 |
+| API (back-end) | PREENCHER após o deploy | http://localhost:8080/api/health |
+| Serviço de dados (Python) | PREENCHER após o deploy | http://localhost:8000/saude |
 
+## Pastas do repositório
+
+| Pasta | Papel | Documentação |
+|---|---|---|
+| `frontend/` | Interface em Vue 3: login e cadastro, leitura e validação da planilha, envio das linhas válidas, dashboard, insights e gestão de contas. Não acessa o banco. | [frontend/README.md](frontend/README.md) |
+| `backend-java/` | API em Spring Boot: autenticação (JWT), autorização, validação no servidor e chamada ao Python. Só grava a tabela `usuario`. | [backend-java/README.md](backend-java/README.md) |
+| `analytics-python/` | Serviço em FastAPI: valida de novo, limpa e padroniza os dados, calcula as estatísticas e grava os dados analíticos no banco. | [analytics-python/README.md](analytics-python/README.md) |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    U(("Usuário")) --> F["Front-end<br/>Vue 3 · porta 5173"]
+    F -->|"HTTP + JSON<br/>Authorization: Bearer token"| B["Back-end<br/>Spring Boot · porta 8080"]
+    B -->|"POST /etl<br/>X-ETL-Key"| P["Python<br/>FastAPI · porta 8000"]
+    B -->|"lê e grava<br/>tabela usuario"| DB[("PostgreSQL")]
+    B -->|"lê lotes e estatísticas<br/>para o dashboard"| DB
+    P -->|"grava lote, clientes,<br/>contratos e estatísticas"| DB
 ```
-Front-end (Vue)  ->  Back-end (Spring Boot)  ->  Python (FastAPI)  ->  PostgreSQL (Azure)
-valida e envia       valida e repassa            valida, limpa,         guarda os dados
-                                                 calcula e grava
+
+Regras da arquitetura:
+
+- O front-end conversa somente com o back-end. Nunca fala com o Python nem com o banco.
+- A planilha é validada em três camadas: navegador, back-end e Python. A validação do navegador melhora a experiência, mas não substitui a do servidor, porque tudo o que roda no navegador pode ser alterado.
+- Cada tabela tem um único responsável pela gravação. O back-end grava `usuario`. O Python grava `upload_lote`, `cliente`, `consultor`, `servico`, `contrato` e `estatistica_lote`. O back-end só lê essas últimas, para o dashboard.
+- O Python aceita pedidos apenas com a chave combinada com o back-end, no cabeçalho `X-ETL-Key`.
+
+## Fluxo de uma planilha
+
+1. O usuário escolhe o arquivo `.xlsx`, `.xls` ou `.csv` na tela de Upload.
+2. O front-end lê o arquivo, valida cada linha e mostra o relatório de validação na própria tela.
+3. O usuário envia apenas as linhas válidas (`POST /api/uploads/validadas`).
+4. O back-end valida de novo e encaminha as linhas válidas ao Python (`POST /etl`).
+5. O Python cria o lote, valida pela terceira vez, limpa, calcula e grava tudo em uma transação.
+6. O dashboard e a tela de Insights leem o resultado pelo back-end (`GET /api/dashboard`).
+
+## Banco de dados
+
+PostgreSQL. No projeto foi usado o Azure Database for PostgreSQL com `sslmode=require`; o mesmo código funciona em outro PostgreSQL com SSL, como o Neon. As tabelas são criadas pelo back-end ao iniciar, com o arquivo `backend-java/src/main/resources/schema.sql`.
+
+```mermaid
+erDiagram
+    UPLOAD_LOTE ||--o{ CLIENTE : "origina"
+    UPLOAD_LOTE ||--o| ESTATISTICA_LOTE : "gera"
+    CONSULTOR ||--o{ CLIENTE : "atende"
+    CLIENTE ||--o{ CONTRATO : "possui"
+    SERVICO ||--o{ CONTRATO : "compõe"
+    USUARIO {
+        bigint id PK
+        varchar nome
+        varchar email UK
+        varchar senha_hash
+        varchar perfil
+        varchar status
+        timestamp criado_em
+    }
+    UPLOAD_LOTE {
+        bigint id PK
+        varchar arquivo_nome
+        varchar status
+        int total_linhas
+        int linhas_validas
+        int linhas_invalidas
+        int linhas_com_aviso
+        varchar mensagem
+        timestamp criado_em
+    }
+    CLIENTE {
+        bigint id PK
+        bigint lote_id FK
+        varchar codigo_cti
+        varchar nome
+        bigint consultor_id FK
+        varchar segmento
+        char nivel
+        numeric faturamento_anual
+        varchar cidade
+        char uf
+    }
+    CONSULTOR {
+        bigint id PK
+        varchar nome UK
+    }
+    SERVICO {
+        bigint id PK
+        varchar nome UK
+    }
+    CONTRATO {
+        bigint id PK
+        bigint cliente_id FK
+        bigint servico_id FK
+        date data_contratacao
+    }
+    ESTATISTICA_LOTE {
+        bigint id PK
+        bigint lote_id UK
+        timestamp gerado_em
+        text resultado
+    }
 ```
 
-- O front-end valida a planilha no Pinia e mostra o relatório de validação na tela de Upload.
-- O back-end valida de novo, cuida de usuários e login (JWT) e chama o Python.
-- O Python valida mais uma vez, limpa e padroniza os dados, calcula as estatísticas e grava no banco.
-- O dashboard e os insights apenas leem o que o Python gravou.
-
-A validação é repetida em cada camada de propósito: o front-end pode ser contornado, então o servidor não confia nele.
+O segmento é guardado como texto na tabela `cliente`, com os valores padronizados: Indústria, Comércio, Serviços, Saúde, Educação e Tecnologia.
 
 ## Tecnologias
 
-- Front-end: Vue 3, Vite, Pinia, Vue Router, Axios, Tailwind CSS, Chart.js, xlsx
-- Back-end: Java, Spring Boot, Spring Security, JWT, JPA
-- Análise de dados: Python, FastAPI, pandas, SQLAlchemy
-- Banco de dados: PostgreSQL (Azure Database for PostgreSQL)
+| Camada | Tecnologias |
+|---|---|
+| Front-end | Vue 3, Vite, Pinia, Vue Router, Axios, Tailwind CSS, Chart.js, xlsx |
+| Back-end | Java 21, Spring Boot 3.5, Spring Web, Spring Security, Spring Data JPA, Bean Validation, JJWT, driver PostgreSQL |
+| Ciência de dados | Python, FastAPI, Uvicorn, Pydantic, pandas, NumPy, SciPy, SQLAlchemy, psycopg |
+| Banco de dados | PostgreSQL |
 
-## Estrutura de pastas
+## Como executar localmente
 
-```
-datum/
-  frontend/          telas, store do Pinia e chamadas à API
-  backend-java/      API, autenticação e envio ao Python
-  analytics-python/  validação, limpeza, estatísticas e gravação no banco
-```
+Pré-requisitos: Node.js 20 ou superior, Java 21, Maven, Python 3.11 ou superior e um banco PostgreSQL acessível. Se o banco for o do Azure, o IP público da sua rede precisa estar liberado no firewall do servidor.
 
-## Pré-requisitos
+### 1. Configurar os arquivos `.env`
 
-- Node.js 20 ou superior
-- Java 21 e Maven
-- Python 3.11 ou superior
-- Um banco PostgreSQL acessível (no projeto, o Azure Database for PostgreSQL, com o IP do seu computador liberado no firewall)
+Em cada pasta, copie `.env.example` para `.env` e preencha. Os arquivos `.env` não vão para o Git.
 
-## Configuração
+| Pasta | Variáveis |
+|---|---|
+| `analytics-python` | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSLMODE`, `ETL_API_KEY` |
+| `backend-java` | `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_EXPIRATION_MINUTES`, `CORS_ORIGINS`, `ADMIN_NOME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `UPLOAD_MAX_LINHAS`, `ETL_ENABLED`, `ETL_URL`, `ETL_KEY` |
+| `frontend` | `VITE_API_URL`, `VITE_MOCK_AUTH` |
 
-Cada parte tem um arquivo `.env`, criado a partir do `.env.example` da própria pasta. Os arquivos `.env` nunca devem ir para o Git.
-
-### Chave entre o back-end e o Python
-
-É uma senha que você inventa para o Python aceitar apenas pedidos do seu back-end. Gere uma com:
+`ETL_API_KEY` (Python) e `ETL_KEY` (back-end) são a mesma senha, inventada por você. Para gerar:
 
 ```
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-O mesmo valor vai em `ETL_API_KEY` (Python) e em `ETL_KEY` (back-end).
-
-### analytics-python/.env
+### 2. Subir os serviços, nesta ordem
 
 ```
-DB_HOST=SEU-SERVIDOR.postgres.database.azure.com
-DB_PORT=5432
-DB_NAME=postgres
-DB_USER=seu-usuario
-DB_PASSWORD=sua-senha
-DB_SSLMODE=require
-ETL_API_KEY=a-chave-gerada
-```
-
-### backend-java/.env
-
-```
-DB_URL=jdbc:postgresql://SEU-SERVIDOR.postgres.database.azure.com:5432/postgres?sslmode=require
-DB_USER=seu-usuario
-DB_PASSWORD=sua-senha
-JWT_SECRET=texto-aleatorio-com-pelo-menos-32-caracteres
-JWT_EXPIRATION_MINUTES=480
-CORS_ORIGINS=http://localhost:5173
-ADMIN_NOME=Administrador
-ADMIN_EMAIL=admin@datum.local
-ADMIN_PASSWORD=senha-forte-do-administrador
-UPLOAD_MAX_LINHAS=5000
-ETL_ENABLED=true
-ETL_URL=http://localhost:8000/etl
-ETL_KEY=a-chave-gerada
-```
-
-### frontend/.env
-
-```
-VITE_API_URL=http://localhost:8080
-VITE_MOCK_AUTH=false
-```
-
-Com `VITE_MOCK_AUTH=true`, o login é simulado e não usa o back-end. Para usar o sistema de verdade, deixe `false`.
-
-## Como executar
-
-Suba as três partes, nesta ordem. Na primeira vez, o back-end cria as tabelas no banco sozinho.
-
-**1. Back-end** (porta 8080)
-
-```
-cd backend-java
-mvn spring-boot:run
-```
-
-Teste: abra http://localhost:8080/api/health. Deve responder `{"status":"ok"}`.
-
-**2. Python** (porta 8000)
-
-```
+# 1. Python (porta 8000)
 cd analytics-python
 python -m venv .venv
-.venv\Scripts\Activate.ps1        (Windows)   |   source .venv/bin/activate   (Linux/Mac)
+.venv\Scripts\Activate.ps1          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn api:app --port 8000
-```
 
-Teste: abra http://localhost:8000/saude. Para conferir a conexão com o banco, rode `python testar_conexao.py`.
+# 2. Back-end (porta 8080)
+cd backend-java
+mvn spring-boot:run
 
-**3. Front-end** (porta 5173)
-
-```
+# 3. Front-end (porta 5173)
 cd frontend
 npm install
 npm run dev
 ```
 
-Abra http://localhost:5173.
+O Python pode subir antes do back-end, mas as tabelas só existem depois que o back-end roda pela primeira vez. Por isso, suba o back-end antes de enviar qualquer planilha.
 
-## Primeiro acesso
+Abra http://localhost:5173. Na primeira execução, o back-end cria as tabelas e o usuário administrador (`ADMIN_EMAIL` e `ADMIN_PASSWORD`).
 
-1. Entre com o administrador: e-mail definido em `ADMIN_EMAIL` e senha definida em `ADMIN_PASSWORD`.
-2. Novos usuários se cadastram na tela de cadastro e ficam como Pendente.
-3. O administrador abre a tela Usuários e aprova ou bloqueia cada solicitação. Só usuários aprovados conseguem entrar.
+### 3. Conferir
 
-## Telas
-
-- Home, Login e Cadastro: acesso ao sistema.
-- Upload: envio da planilha. Mostra, na mesma tela, o relatório de validação (total de registros, válidos, com erro, quantidade de cada tipo de erro, e a linha, o campo e a descrição de cada problema). Só as linhas válidas são enviadas.
-- Dashboard: indicadores (total de clientes, faturamento, média, mediana, desvio padrão), gráficos por segmento, nível, consultor, serviço e mês, e a lista dos maiores clientes.
-- Insights: destaques, oportunidades e pontos de atenção gerados a partir do último lote processado.
-- Usuários (somente administrador): lista, aprova, bloqueia e reativa usuários.
-
-O modo escuro pode ser ligado no botão do topo.
-
-## Formato da planilha
-
-Aceita `.xlsx`, `.xls` e `.csv`, com até 5 MB e 5.000 linhas. Use o botão "Baixar modelo de planilha" na tela de Upload. As colunas são:
-
-| Coluna | Obrigatória | Observação |
-|---|---|---|
-| codigo_cliente | sim | Letras, números, "-" ou "_". Não pode repetir. |
-| nome_cliente | sim | |
-| consultor | sim | |
-| segmento | sim | Indústria, Comércio, Serviços, Saúde, Educação ou Tecnologia |
-| nivel_cliente | sim | A, B ou C |
-| faturamento_anual | sim | Número maior ou igual a zero |
-| servicos_contratados | sim | Separados por ponto e vírgula |
-| data_contratacao | sim | dd/mm/aaaa, a partir de 1990 |
-| cidade | não | |
-| uf | não | 2 letras |
-| email | não | Se existir, o formato é validado |
-
-## Validações
-
-- Erros (a linha não é enviada): campo obrigatório vazio, código duplicado, dado fora do padrão (segmento, nível, faturamento, data, UF, código) e e-mail inválido.
-- Avisos (a linha segue, já corrigida): espaços sobrando, textos padronizados (por exemplo "IND." vira Indústria, "sp" vira SP) e possível duplicidade (mesmo nome, faturamento e data com outro código).
-
-## Principais rotas
-
-Back-end (porta 8080):
-
-| Rota | Quem acessa | Função |
-|---|---|---|
-| POST /api/auth/register | público | Cadastro (fica pendente) |
-| POST /api/auth/login | público | Login, devolve o token JWT |
-| GET /api/auth/me | logado | Dados do usuário atual |
-| GET /api/health | público | Verifica se a API está no ar |
-| GET /api/admin/usuarios | administrador | Lista usuários |
-| PATCH /api/admin/usuarios/{id}/status | administrador | Aprova, bloqueia ou reativa |
-| POST /api/uploads/validadas | logado | Recebe as linhas validadas e chama o Python |
-| GET /api/dashboard | logado | Estatísticas do último lote (ou de `?loteId=`) |
-| GET /api/dashboard/lotes | logado | Últimos 20 lotes |
-
-Python (porta 8000):
-
-| Rota | Função |
+| Verificação | Resultado esperado |
 |---|---|
-| GET /saude | Verifica se o serviço está no ar |
-| POST /validar | Só valida as linhas |
-| POST /testar | Valida e calcula, sem gravar |
-| POST /etl | Valida, calcula e grava no banco (exige o cabeçalho `X-ETL-Key`) |
+| http://localhost:8000/saude | `{"status":"ok"}` |
+| http://localhost:8080/api/health | `{"status":"ok"}` |
+| Login no site com o administrador | Abre o Dashboard |
+| Envio de uma planilha válida | Mensagem de sucesso e dados no Dashboard |
 
-A documentação interativa do Python fica em http://localhost:8000/docs.
+## Acesso de usuários
 
-## Banco de dados
+Quem se cadastra fica com status pendente. O administrador aprova ou bloqueia a conta na tela Usuários. Só contas aprovadas conseguem entrar.
 
-O back-end cria as tabelas ao iniciar (arquivo `backend-java/src/main/resources/schema.sql`):
+## API do back-end
 
-- usuario
-- upload_lote: cada planilha enviada, com status PROCESSANDO, PROCESSADO ou ERRO
-- cliente, consultor, servico e contrato: dados da planilha
-- estatistica_lote: o JSON com as estatísticas que o dashboard lê
+| Método | Rota | Acesso |
+|---|---|---|
+| GET | `/api/health` | Público |
+| POST | `/api/auth/register` | Público |
+| POST | `/api/auth/login` | Público |
+| GET | `/api/auth/me` | Autenticado |
+| GET | `/api/admin/usuarios` | Administrador |
+| PATCH | `/api/admin/usuarios/{id}/status` | Administrador |
+| POST | `/api/uploads/validadas` | Autenticado |
+| GET | `/api/dashboard` | Autenticado |
+| GET | `/api/dashboard/lotes` | Autenticado |
+
+Rotas autenticadas exigem `Authorization: Bearer <token>`.
 
 ## Testes
 
-Python (na pasta analytics-python, com o ambiente virtual ligado):
+Python, na pasta `analytics-python` com o ambiente virtual ligado:
 
 ```
 python -m pytest tests -q
 ```
 
-## Problemas comuns
+Teste manual do fluxo completo: com os três serviços no ar, envie a planilha de modelo (botão "Baixar modelo de planilha" na tela de Upload) e confira no banco:
 
-| Sintoma | Causa provável |
-|---|---|
-| Não conecta ao banco (timeout) | O IP público da sua rede não está liberado no firewall do Azure |
-| Volta para o login ao abrir Usuários ou Upload | `VITE_MOCK_AUTH` não está `false`, ou o front não foi reiniciado |
-| O upload responde 502 | `ETL_KEY` diferente de `ETL_API_KEY` |
-| O upload responde 503 | O Python está desligado |
-| "Rota não encontrada" no Dashboard | O back-end não foi reiniciado depois de copiar os arquivos novos |
-| Planilha "validada" mas dashboard vazio | `ETL_ENABLED` está `false` |
+```sql
+SELECT id, status, mensagem FROM upload_lote ORDER BY id DESC;
+```
 
-Depois de alterar um `.env`, reinicie o programa que o lê.
+O lote mais recente deve estar com status `PROCESSADO`.
 
-## Limitações
+## Documentação das camadas
 
-- Cada planilha enviada gera um novo lote. O dashboard mostra o último lote processado, e é possível escolher outro na lista.
+- [Front-end](frontend/README.md)
+- [Back-end](backend-java/README.md)
+- [Ciência de dados](analytics-python/README.md)
