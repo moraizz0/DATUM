@@ -26,6 +26,7 @@ API em produção: PREENCHER após o deploy. Local: http://localhost:8080 (verif
 |---|---|
 | Cadastro e login | Cria contas pendentes, confere a senha e emite o token JWT |
 | Autorização | Libera ou bloqueia cada rota pelo token e pelo perfil (usuário ou administrador) |
+| Troca de senha | O usuário logado troca a própria senha, informando a senha atual |
 | Gestão de contas | O administrador lista, aprova, bloqueia e reativa contas |
 | Validação da planilha | Revalida cada linha recebida do front-end |
 | Chamada ao Python | Envia as linhas válidas ao `POST /etl` do serviço Python |
@@ -119,7 +120,7 @@ Se `ETL_ENABLED=false`, o back-end só valida e responde, sem chamar o Python. N
 | `controller/UploadController` | `/api/uploads/validadas` |
 | `controller/DashboardController` | `/api/dashboard` |
 | `controller/ErroHandler` | Respostas de erro padronizadas |
-| `service/AuthService` | Cadastro e login |
+| `service/AuthService` | Cadastro, login e troca de senha |
 | `service/UsuarioService` | Lista de contas, alteração de status e usuário logado |
 | `service/UploadService` | Orquestra a validação e o envio ao Python |
 | `service/ClienteValidacaoService` | Regras de validação de cada linha |
@@ -137,6 +138,7 @@ Se `ETL_ENABLED=false`, o back-end só valida e responde, sem chamar o Python. N
 | GET | `/api/health` | Público | Verifica se a API está no ar |
 | POST | `/api/auth/register` | Público | Cria uma conta com status pendente |
 | POST | `/api/auth/login` | Público | Devolve o token e os dados do usuário |
+| POST | `/api/auth/change-password` | Autenticado | Corpo `{"senhaAtual": "...", "novaSenha": "..."}`. Troca a própria senha |
 | GET | `/api/auth/me` | Autenticado | Dados do usuário logado |
 | GET | `/api/admin/usuarios?status=` | Administrador | Lista contas; o filtro `status` é opcional |
 | PATCH | `/api/admin/usuarios/{id}/status` | Administrador | Corpo `{"status": "APROVADO"}`; também aceita `BLOQUEADO` e `PENDENTE` |
@@ -154,7 +156,7 @@ Erros seguem o formato `{"erro": "mensagem"}`, com `campos` quando a falha é de
 |---|---|
 | 200 | Consulta ou alteração feita |
 | 201 | Conta criada ou planilha processada |
-| 400 | Campos inválidos, JSON malformado, senha longa demais, nenhuma linha enviada, tentativa de alterar o próprio acesso |
+| 400 | Campos inválidos, JSON malformado, senha longa demais, senha atual incorreta ou nova senha igual à atual, nenhuma linha enviada, tentativa de alterar o próprio acesso |
 | 401 | Sem token, token inválido ou expirado, e-mail ou senha incorretos |
 | 403 | Conta pendente ou bloqueada, ou rota de administrador sem perfil de administrador |
 | 404 | Rota inexistente, usuário inexistente ou nenhum lote processado |
@@ -220,4 +222,13 @@ mvn clean package
 java -jar target/*.jar
 ```
 
+## Testes
 
+Não há testes automatizados nesta pasta. A verificação é manual, com o arquivo `docs/requests.http` (extensão REST Client do VS Code, ou IntelliJ):
+
+1. `GET /api/health` responde `{"status":"ok"}`.
+2. `POST /api/auth/login` com o administrador devolve o token.
+3. `POST /api/uploads/validadas` sem o cabeçalho `Authorization` responde 401.
+4. `POST /api/uploads/validadas` com token e sem linhas responde 400.
+5. Com Python e banco no ar, o mesmo `POST` com linhas válidas responde 201.
+6. `POST /api/auth/change-password` com token: senha atual correta e nova senha válida responde 200; senha atual errada ou nova senha igual à atual responde 400; sem token responde 401.

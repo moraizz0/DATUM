@@ -1,0 +1,11 @@
+# Segredos: nunca vão ao GitHub
+.env
+.env.*
+!.env.example
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

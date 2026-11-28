@@ -24,4 +24,10 @@ public final class AuthDtos {
     public record LoginResponse(String token, String tipo, long expiraEmSegundos, UsuarioDto usuario) {}
 
     public record MensagemResponse(String mensagem) {}
+
+    public record AlterarSenhaRequest(
+        @NotBlank(message = "Informe a senha atual") String senhaAtual,
+        @NotBlank(message = "Informe a nova senha")
+        @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).{8,72}$",
+                 message = "A senha deve ter de 8 a 72 caracteres, com letras e números") String novaSenha) {}
 }

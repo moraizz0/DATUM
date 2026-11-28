@@ -50,6 +50,22 @@ public class AuthService {
         return new MensagemResponse("Cadastro recebido! Você poderá entrar assim que o administrador liberar seu acesso.");
     }
 
+    /** Troca a senha de quem está logado: exige a senha atual e uma nova senha diferente. */
+    public MensagemResponse alterarSenha(Usuario u, String senhaAtual, String novaSenha) {
+        boolean atualOk = senhaAtual.getBytes(StandardCharsets.UTF_8).length <= 72
+            && encoder.matches(senhaAtual, u.getSenhaHash());
+        if (!atualOk) throw new ApiException(HttpStatus.BAD_REQUEST, "A senha atual está incorreta.");
+        if (novaSenha.getBytes(StandardCharsets.UTF_8).length > 72) {              // limite do BCrypt
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A senha é longa demais (máximo de 72 bytes).");
+        }
+        if (senhaAtual.equals(novaSenha)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A nova senha deve ser diferente da atual.");
+        }
+        u.setSenhaHash(encoder.encode(novaSenha));
+        repo.save(u);
+        return new MensagemResponse("Senha alterada com sucesso.");
+    }
+
     public LoginResponse entrar(LoginRequest req) {
         Usuario u = repo.findByEmailIgnoreCase(req.email().trim()).orElse(null);
         // Senha longa demais para o BCrypt: já é inválida (e evita erro interno).

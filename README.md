@@ -12,6 +12,8 @@ Projeto Integrador do curso de Análise e Desenvolvimento de Sistemas (ADS), SEN
 | API (back-end) | PREENCHER após o deploy | http://localhost:8080/api/health |
 | Serviço de dados (Python) | PREENCHER após o deploy | http://localhost:8000/saude |
 
+Enquanto o deploy não for feito, o projeto roda apenas localmente.
+
 ## Pastas do repositório
 
 | Pasta | Papel | Documentação |
@@ -181,6 +183,8 @@ Abra http://localhost:5173. Na primeira execução, o back-end cria as tabelas e
 
 Quem se cadastra fica com status pendente. O administrador aprova ou bloqueia a conta na tela Usuários. Só contas aprovadas conseguem entrar.
 
+Esta versão do Datum não tem recuperação de senha. Quem está logado pode trocar a própria senha na aba "Minha senha", informando a senha atual.
+
 ## API do back-end
 
 | Método | Rota | Acesso |
@@ -188,6 +192,7 @@ Quem se cadastra fica com status pendente. O administrador aprova ou bloqueia a 
 | GET | `/api/health` | Público |
 | POST | `/api/auth/register` | Público |
 | POST | `/api/auth/login` | Público |
+| POST | `/api/auth/change-password` | Autenticado |
 | GET | `/api/auth/me` | Autenticado |
 | GET | `/api/admin/usuarios` | Administrador |
 | PATCH | `/api/admin/usuarios/{id}/status` | Administrador |

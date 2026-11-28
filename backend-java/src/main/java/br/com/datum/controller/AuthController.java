@@ -1,5 +1,6 @@
 package br.com.datum.controller;
 
+import br.com.datum.dto.AuthDtos.AlterarSenhaRequest;
 import br.com.datum.dto.AuthDtos.CadastroRequest;
 import br.com.datum.dto.AuthDtos.LoginRequest;
 import br.com.datum.dto.AuthDtos.LoginResponse;
@@ -40,6 +41,11 @@ public class AuthController {
     @PostMapping("/auth/login")
     public LoginResponse entrar(@Valid @RequestBody LoginRequest req) {
         return auth.entrar(req);                       // confere a senha e devolve o token JWT
+    }
+
+    @PostMapping("/auth/change-password")
+    public MensagemResponse alterarSenha(@Valid @RequestBody AlterarSenhaRequest req, Authentication authentication) {
+        return auth.alterarSenha(usuarios.atual(authentication), req.senhaAtual(), req.novaSenha());
     }
 
     @GetMapping("/auth/me")
