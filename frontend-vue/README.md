@@ -20,6 +20,7 @@ Aplicação em produção: PREENCHER após o deploy (por exemplo, na Vercel). Lo
 ## O que esta camada faz
 
 - Login e cadastro. A conta nova fica pendente até a aprovação de um administrador.
+- Troca da própria senha, na aba "Minha senha".
 - Leitura da planilha no navegador e validação de cada linha, com relatório de erros e avisos.
 - Envio apenas das linhas válidas ao back-end.
 - Dashboard com indicadores e gráficos, e tela de Insights.
@@ -53,7 +54,7 @@ flowchart LR
 | Interação direta | Área de arrastar e soltar, com clique para selecionar como alternativa |
 | Menu por perfil | A aba Usuários só aparece para administradores |
 | Continuidade | A sessão é mantida ao recarregar a página (opção "Lembrar de mim"). Quando o token expira, a sessão é encerrada |
-| Responsividade | No celular, o menu rola na horizontal e as tabelas largas ganham rolagem |
+| Responsividade | Layout pensado primeiro para o celular e adaptado a tablet e computador. Celular (até 639 px): menu em linha rolável, botões de largura total e com 44 px de altura mínima, lista de usuários e detalhes do relatório em cartões, gráficos com fonte menor, rótulos curtos e legenda embaixo. Tablet (a partir de 768 px): cartões em 3 colunas, gráficos em 2 colunas e tabelas completas. Computador (a partir de 1024 px): cartões em 5 colunas. Campos com fonte de 16 px no celular, para o iPhone não ampliar a tela |
 | Modo escuro | Botão no topo; a escolha fica salva no navegador |
 
 As etiquetas de status seguem o mesmo significado em todo o sistema: verde para sucesso (aprovado, processado), âmbar para espera (pendente, processando) e vermelho para erro (bloqueado, erro).
@@ -109,7 +110,7 @@ src/
 
 | Domínio | Arquivos |
 |---|---|
-| Autenticação | `views/LoginView.vue`, `views/CadastroView.vue`, `views/EsqueciSenhaView.vue`, `stores/auth.js`, `components/AuthLayout.vue` |
+| Autenticação | `views/LoginView.vue`, `views/CadastroView.vue`, `views/MinhaSenhaView.vue`, `stores/auth.js`, `components/AuthLayout.vue` |
 | Planilha | `views/UploadView.vue`, `stores/upload.js`, `utils/planilha.js` |
 | Dashboard e insights | `views/DashboardView.vue`, `views/InsightsView.vue`, `components/BaseChart.vue`, `components/StatusBadge.vue`, `utils/insights.js` |
 | Administração | `views/UsuariosView.vue`, `stores/usuarios.js` |
@@ -124,10 +125,10 @@ src/
 | `/` | Home | Público |
 | `/login` | Login | Público (logado é redirecionado) |
 | `/cadastro` | Cadastro | Público (logado é redirecionado) |
-| `/esqueci-senha` | Esqueci a senha | Público |
 | `/app/dashboard` | Dashboard | Autenticado |
 | `/app/upload` | Upload e relatório de validação | Autenticado |
 | `/app/insights` | Insights | Autenticado |
+| `/app/minha-senha` | Troca da própria senha | Autenticado |
 | `/app/usuarios` | Administração de usuários | Administrador |
 
 A guarda de navegação (`router.beforeEach`) roda antes de cada troca de tela:
@@ -148,7 +149,7 @@ Cada store é organizada em state (dados guardados), getters (valores calculados
 |---|---|
 | State | `token` e `usuario` (nome, e-mail e perfil) |
 | Getters | `logado` (existe token) e `isAdmin` (perfil `ADMIN`) |
-| Actions | `login(email, senha, lembrar)`, `cadastrar(dados)`, `recuperarSenha(email)`, `logout()` |
+| Actions | `login(email, senha, lembrar)`, `cadastrar(dados)`, `alterarSenha(senhaAtual, novaSenha)`, `logout()` |
 
 Com "Lembrar de mim", token e usuário ficam no `localStorage`. Sem essa opção, ficam no `sessionStorage` e somem ao fechar o navegador.
 
@@ -201,10 +202,11 @@ Toda a configuração fica em `services/api.js`.
 
 | Onde | Requisição |
 |---|---|
-| `stores/auth.js` | `POST /api/auth/login`, `POST /api/auth/register` |
+| `stores/auth.js` | `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/change-password` |
 | `stores/usuarios.js` | `GET /api/admin/usuarios`, `PATCH /api/admin/usuarios/{id}/status` |
 | `stores/upload.js` | `POST /api/uploads/validadas` |
 | `views/DashboardView.vue` e `views/InsightsView.vue` | `GET /api/dashboard`, `GET /api/dashboard/lotes` |
+
 
 ## Dashboard e Insights
 

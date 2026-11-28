@@ -36,7 +36,7 @@ const data = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '')
   <div>
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-3xl font-bold text-ink-900 dark:text-white">Administração de usuários</h1>
+        <h1 class="text-2xl font-bold sm:text-3xl text-ink-900 dark:text-white">Administração de usuários</h1>
         <p class="mt-1 text-slate-500 dark:text-slate-400">Aprove ou bloqueie as solicitações de acesso.</p>
       </div>
       <button class="btn-ghost" :disabled="store.carregando" @click="store.carregar()">Atualizar</button>
@@ -58,8 +58,31 @@ const data = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '')
 
     <p v-if="store.erro" role="alert" class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{{ store.erro }}</p>
 
-    <div class="card mt-4 overflow-x-auto">
-      <table class="w-full min-w-[40rem] text-left text-sm">
+    <!-- celular: um cartão por usuário -->
+    <div class="mt-4 space-y-3 md:hidden">
+      <p v-if="store.carregando && !store.lista.length" class="card text-center text-slate-400">Carregando...</p>
+      <p v-else-if="!visiveis.length" class="card text-center text-slate-400">Nenhum usuário nesta lista.</p>
+      <article v-for="u in visiveis" :key="u.id" class="card !p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900 dark:text-white">{{ u.nome }}<span v-if="ehEu(u)" class="ml-2 text-xs font-normal text-slate-400">(você)</span></p>
+            <p class="break-all text-sm text-slate-500 dark:text-slate-400">{{ u.email }}</p>
+          </div>
+          <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" :class="estilo[u.status]">{{ rotulo[u.status] || u.status }}</span>
+        </div>
+        <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">{{ u.perfil === 'ADMIN' ? 'Administrador' : 'Usuário' }} · cadastro em {{ data(u.criadoEm) }}</p>
+        <div v-if="!ehEu(u)" class="mt-3 flex flex-wrap gap-2">
+          <button v-if="u.status !== 'APROVADO'" class="btn-primary !px-3 !py-2" :disabled="store.alterando === u.id" @click="store.alterarStatus(u.id, 'APROVADO')">
+            {{ u.status === 'BLOQUEADO' ? 'Reativar' : 'Aprovar' }}
+          </button>
+          <button v-if="u.status !== 'BLOQUEADO'" class="btn-ghost !px-3 !py-2" :disabled="store.alterando === u.id" @click="store.alterarStatus(u.id, 'BLOQUEADO')">Bloquear</button>
+        </div>
+      </article>
+    </div>
+
+    <!-- tela maior: tabela -->
+    <div class="card mt-4 hidden overflow-x-auto md:block">
+      <table class="w-full text-left text-sm">
         <thead class="text-slate-500 dark:text-slate-400">
           <tr>
             <th class="pb-3 font-medium">Nome</th>
@@ -78,16 +101,16 @@ const data = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '')
             <td class="py-3">{{ u.email }}</td>
             <td class="py-3">{{ u.perfil === 'ADMIN' ? 'Administrador' : 'Usuário' }}</td>
             <td class="py-3">{{ data(u.criadoEm) }}</td>
-            <td class="py-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="estilo[u.status]">{{ rotulo[u.status] || u.status }}</span></td>
+            <td class="py-3">
+              <span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="estilo[u.status]">{{ rotulo[u.status] || u.status }}</span>
+            </td>
             <td class="py-3">
               <span v-if="ehEu(u)" class="text-slate-400">—</span>
-              <div v-else class="flex gap-2">
+              <div v-else class="flex flex-wrap gap-2">
                 <button v-if="u.status !== 'APROVADO'" class="btn-primary !px-3 !py-1.5" :disabled="store.alterando === u.id" @click="store.alterarStatus(u.id, 'APROVADO')">
                   {{ u.status === 'BLOQUEADO' ? 'Reativar' : 'Aprovar' }}
                 </button>
-                <button v-if="u.status !== 'BLOQUEADO'" class="btn-ghost !px-3 !py-1.5" :disabled="store.alterando === u.id" @click="store.alterarStatus(u.id, 'BLOQUEADO')">
-                  Bloquear
-                </button>
+                <button v-if="u.status !== 'BLOQUEADO'" class="btn-ghost !px-3 !py-1.5" :disabled="store.alterando === u.id" @click="store.alterarStatus(u.id, 'BLOQUEADO')">Bloquear</button>
               </div>
             </td>
           </tr>

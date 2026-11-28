@@ -71,16 +71,16 @@ onBeforeUnmount(() => relogio && clearInterval(relogio))
   <div>
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-3xl font-bold text-ink-900 dark:text-white">Dashboard</h1>
+        <h1 class="text-2xl font-bold sm:text-3xl text-ink-900 dark:text-white">Dashboard</h1>
         <p v-if="dash.lote" class="mt-1 flex flex-wrap items-center gap-2 text-slate-500 dark:text-slate-400">
           Lote {{ dash.lote.id }} · {{ dash.lote.arquivoNome }} · enviado em {{ dataHora(dash.lote.enviadoEm) }}
           <StatusBadge :status="dash.lote.status" />
         </p>
         <p v-else class="mt-1 text-slate-500 dark:text-slate-400">Visão geral dos indicadores e insights da sua planilha.</p>
       </div>
-      <label v-if="dash.lotes.length" class="flex flex-col gap-1 text-sm text-slate-500 dark:text-slate-400">
+      <label v-if="dash.lotes.length" class="flex w-full min-w-0 flex-col gap-1 text-sm text-slate-500 sm:w-auto sm:max-w-xs dark:text-slate-400">
         Planilha (lote)
-        <select v-model="escolhido" class="input !py-2" @change="trocarLote">
+        <select v-model="escolhido" class="input !py-2 w-full truncate" @change="trocarLote">
           <option value="">Mais recente processado</option>
           <option v-for="l in dash.lotes" :key="l.id" :value="l.id">#{{ l.id }} · {{ l.arquivoNome }} · {{ l.status }}</option>
         </select>
@@ -99,14 +99,14 @@ onBeforeUnmount(() => relogio && clearInterval(relogio))
     </p>
 
     <template v-if="d">
-      <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
         <div v-for="k in kpis" :key="k.rotulo" class="card !p-4">
           <p class="text-sm text-slate-500 dark:text-slate-400">{{ k.rotulo }}</p>
-          <p class="mt-1 text-xl font-bold text-ink-900 dark:text-white sm:text-2xl">{{ k.valor }}</p>
+          <p class="mt-1 break-words text-lg font-bold text-ink-900 sm:text-2xl dark:text-white">{{ k.valor }}</p>
         </div>
       </div>
 
-      <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <div class="mt-4 grid gap-4 md:grid-cols-2">
         <div class="card"><h2 class="mb-3 font-semibold text-ink-900 dark:text-white">Clientes por segmento</h2>
           <BaseChart tipo="bar" titulo="Clientes" :rotulos="seg.map((x) => x.segmento)" :valores="seg.map((x) => x.clientes)" /></div>
         <div class="card"><h2 class="mb-3 font-semibold text-ink-900 dark:text-white">Clientes por nível</h2>
@@ -115,7 +115,7 @@ onBeforeUnmount(() => relogio && clearInterval(relogio))
           <BaseChart tipo="bar" horizontal moeda titulo="Faturamento" :rotulos="con.map((x) => x.consultor)" :valores="con.map((x) => x.faturamentoTotal)" /></div>
         <div class="card"><h2 class="mb-3 font-semibold text-ink-900 dark:text-white">Serviços mais contratados</h2>
           <BaseChart tipo="bar" horizontal titulo="Contratos" :rotulos="ser.map((x) => x.servico)" :valores="ser.map((x) => x.contratos)" /></div>
-        <div class="card lg:col-span-2"><h2 class="mb-3 font-semibold text-ink-900 dark:text-white">Contratações por mês</h2>
+        <div class="card md:col-span-2"><h2 class="mb-3 font-semibold text-ink-900 dark:text-white">Contratações por mês</h2>
           <BaseChart tipo="line" titulo="Clientes" :rotulos="mes.map((x) => x.mes)" :valores="mes.map((x) => x.clientes)" /></div>
       </div>
 

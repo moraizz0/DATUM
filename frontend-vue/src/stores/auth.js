@@ -6,11 +6,10 @@ import api from '@/services/api'
 const MOCK = import.meta.env.DEV && import.meta.env.VITE_MOCK_AUTH !== 'false'
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// ATENÇÃO: confirmar estas rotas com os controllers do backend
 const ROTAS = {
   login: '/api/auth/login',
   cadastro: '/api/auth/register',
-  recuperarSenha: '/api/auth/forgot-password' // ainda não existe no backend
+  alterarSenha: '/api/auth/change-password'
 }
 
 const ler = (chave) => localStorage.getItem(chave) ?? sessionStorage.getItem(chave)
@@ -55,9 +54,10 @@ export const useAuthStore = defineStore('auth', {
       if (MOCK) return espera(400)
       await api.post(ROTAS.cadastro, { nome, email, senha })
     },
-    async recuperarSenha(email) {
-      if (MOCK) return espera(500)
-      await api.post(ROTAS.recuperarSenha, { email })
+    // troca a senha de quem está logado (exige a senha atual)
+    async alterarSenha(senhaAtual, novaSenha) {
+      if (MOCK) return espera(400)
+      await api.post(ROTAS.alterarSenha, { senhaAtual, novaSenha })
     },
     logout() {
       this.token = null

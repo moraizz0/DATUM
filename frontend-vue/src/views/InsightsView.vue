@@ -60,16 +60,16 @@ const frases = computed(() => estatisticas.value?.insights ?? [])
   <div>
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-3xl font-bold text-ink-900 dark:text-white">Insights</h1>
+        <h1 class="text-2xl font-bold sm:text-3xl text-ink-900 dark:text-white">Insights</h1>
         <p v-if="lote" class="mt-1 flex flex-wrap items-center gap-2 text-slate-500 dark:text-slate-400">
           Lote {{ lote.id }} · {{ lote.arquivoNome }} · enviado em {{ dataHora(lote.enviadoEm) }}
           <StatusBadge :status="lote.status" />
         </p>
         <p v-else class="mt-1 text-slate-500 dark:text-slate-400">Descobertas e oportunidades geradas a partir da sua planilha.</p>
       </div>
-      <label v-if="lotes.length" class="flex flex-col gap-1 text-sm text-slate-500 dark:text-slate-400">
+      <label v-if="lotes.length" class="flex w-full min-w-0 flex-col gap-1 text-sm text-slate-500 sm:w-auto sm:max-w-xs dark:text-slate-400">
         Planilha (lote)
-        <select v-model="escolhido" class="input !py-2" @change="carregar">
+        <select v-model="escolhido" class="input !py-2 w-full truncate" @change="carregar">
           <option value="">Mais recente processado</option>
           <option v-for="l in lotes" :key="l.id" :value="l.id">#{{ l.id }} · {{ l.arquivoNome }} · {{ l.status }}</option>
         </select>

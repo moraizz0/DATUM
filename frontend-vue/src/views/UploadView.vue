@@ -39,7 +39,7 @@ const cor = {
 
 <template>
   <div class="mx-auto max-w-5xl">
-    <h1 class="text-3xl font-bold text-ink-900 dark:text-white">Upload de planilha</h1>
+    <h1 class="text-2xl font-bold sm:text-3xl text-ink-900 dark:text-white">Upload de planilha</h1>
     <p class="mt-1 text-slate-500 dark:text-slate-400">Envie a planilha de clientes. Ela é validada e o relatório aparece aqui mesmo, antes de qualquer envio.</p>
 
     <ol class="mt-6 flex flex-wrap items-center gap-4 text-sm">
@@ -54,19 +54,19 @@ const cor = {
     <!-- seleção do arquivo -->
     <div class="card mt-6">
       <div
-        class="flex flex-col items-center rounded-2xl border-2 border-dashed px-6 text-center transition"
-        :class="[store.temRelatorio ? 'py-8' : 'py-14', arrastando ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-ink-950/50']"
+        class="flex flex-col items-center rounded-2xl border-2 border-dashed px-4 text-center transition sm:px-6"
+        :class="[store.temRelatorio ? 'py-6 sm:py-8' : 'py-10 sm:py-14', arrastando ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-ink-950/50']"
         @dragover.prevent="arrastando = true" @dragleave="arrastando = false" @drop.prevent="soltar"
       >
         <p class="font-semibold text-slate-900 dark:text-white">Arraste e solte sua planilha aqui</p>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Formatos aceitos: .xlsx, .xls, .csv (até 5 MB)</p>
         <input ref="input" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="escolher" />
-        <button type="button" class="btn-primary mt-5" :disabled="store.lendo || store.etapa === 'enviando'" @click="input.click()">
+        <button type="button" class="btn-primary mt-5 w-full sm:w-auto" :disabled="store.lendo || store.etapa === 'enviando'" @click="input.click()">
           {{ store.lendo ? 'Lendo e validando...' : 'Selecionar arquivo' }}
         </button>
       </div>
-      <div class="mt-4 flex flex-col items-center gap-2">
-        <button type="button" class="btn-ghost" @click="modelo">Baixar modelo de planilha</button>
+      <div class="mt-4 flex flex-col items-stretch gap-2 sm:items-center">
+        <button type="button" class="btn-ghost w-full sm:w-auto" @click="modelo">Baixar modelo de planilha</button>
         <p v-if="erroModelo" class="text-sm text-red-600">{{ erroModelo }}</p>
       </div>
     </div>
@@ -116,17 +116,31 @@ const cor = {
       <div class="card mt-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="font-semibold text-ink-900 dark:text-white">Detalhes</h2>
-          <div class="flex flex-wrap gap-2">
-            <button class="rounded-full px-3 py-1 text-sm font-medium" :class="filtro === 'erros' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'" @click="trocar('erros')">Erros ({{ store.erros.length }})</button>
-            <button class="rounded-full px-3 py-1 text-sm font-medium" :class="filtro === 'avisos' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'" @click="trocar('avisos')">Avisos ({{ store.avisos.length }})</button>
-            <select v-model="tipoSel" class="input !w-auto !py-1.5" aria-label="Filtrar por tipo">
+          <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+            <button class="rounded-full px-3 py-1.5 text-sm font-medium" :class="filtro === 'erros' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'" @click="trocar('erros')">Erros ({{ store.erros.length }})</button>
+            <button class="rounded-full px-3 py-1.5 text-sm font-medium" :class="filtro === 'avisos' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'" @click="trocar('avisos')">Avisos ({{ store.avisos.length }})</button>
+            <select v-model="tipoSel" class="input w-full !py-1.5 sm:!w-auto" aria-label="Filtrar por tipo">
               <option value="">Todos os tipos</option>
               <option v-for="(rotulo, chave) in tipos" :key="chave" :value="chave">{{ rotulo }}</option>
             </select>
           </div>
         </div>
-        <div class="mt-3 max-h-96 overflow-auto">
-          <table class="w-full min-w-[34rem] text-left text-sm">
+        <!-- celular: um cartão por linha com problema -->
+        <div class="mt-3 max-h-96 space-y-2 overflow-auto md:hidden">
+          <p v-if="!itens.length" class="py-8 text-center text-slate-400">Nada a mostrar aqui.</p>
+          <article v-for="(x, i) in itens" :key="i" class="rounded-xl border border-slate-100 p-3 text-sm dark:border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-semibold text-slate-900 dark:text-white">Linha {{ x.linha }} · {{ campo(x.campo) }}</span>
+              <span class="rounded-full px-2 py-0.5 text-xs font-semibold" :class="filtro === 'erros' ? cor.erro : cor.aviso">{{ tipos[x.tipo] }}</span>
+            </div>
+            <p class="mt-1 text-slate-600 dark:text-slate-300">{{ x.descricao }}</p>
+            <p v-if="x.valor" class="mt-1 break-all text-xs text-slate-400">valor: "{{ x.valor }}"</p>
+          </article>
+        </div>
+
+        <!-- tablet e computador: tabela -->
+        <div class="mt-3 hidden max-h-96 overflow-auto md:block">
+          <table class="w-full text-left text-sm">
             <thead class="sticky top-0 bg-white text-slate-500 dark:bg-ink-900 dark:text-slate-400"><tr><th class="pb-2 font-medium">Linha</th><th class="pb-2 font-medium">Campo</th><th class="pb-2 font-medium">Tipo</th><th class="pb-2 font-medium">Descrição</th></tr></thead>
             <tbody>
               <tr v-if="!itens.length"><td colspan="4" class="py-8 text-center text-slate-400">Nada a mostrar aqui.</td></tr>
@@ -152,13 +166,13 @@ const cor = {
           <div><dt class="text-slate-500">Com aviso</dt><dd class="text-xl font-bold">{{ store.resultado?.linhasComAviso }}</dd></div>
         </dl>
         <ul v-if="store.resultado?.rejeitadas?.length" class="mt-3 max-h-40 space-y-1 overflow-y-auto text-sm text-slate-600 dark:text-slate-300"><li v-for="(r, i) in store.resultado.rejeitadas" :key="i">{{ r }}</li></ul>
-        <div class="mt-4 flex flex-wrap gap-3">
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row">
           <RouterLink to="/app/dashboard" class="btn-primary">Ver dashboard</RouterLink>
           <button class="btn-ghost" @click="store.reiniciar()">Analisar outra planilha</button>
         </div>
       </div>
 
-      <div v-else class="mt-4 flex flex-wrap gap-3">
+      <div v-else class="mt-4 flex flex-col gap-3 sm:flex-row">
         <button class="btn-primary" :disabled="!store.registrosValidos || store.etapa === 'enviando'" @click="store.enviar()">
           {{ store.etapa === 'enviando' ? 'Enviando e processando...' : `Enviar ${store.registrosValidos} registro(s) válido(s)` }}
         </button>
