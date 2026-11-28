@@ -18,7 +18,7 @@ Enquanto o deploy não for feito, o projeto roda apenas localmente.
 
 | Pasta | Papel | Documentação |
 |---|---|---|
-| `frontend/` | Interface em Vue 3: login e cadastro, leitura e validação da planilha, envio das linhas válidas, dashboard, insights e gestão de contas. Não acessa o banco. | [frontend/README.md](frontend/README.md) |
+| `frontend-vue/` | Interface em Vue 3: login e cadastro, leitura e validação da planilha, envio das linhas válidas, dashboard, insights e gestão de contas. Não acessa o banco. | [frontend-vue/README.md](frontend-vue/README.md) |
 | `backend-java/` | API em Spring Boot: autenticação (JWT), autorização, validação no servidor e chamada ao Python. Só grava a tabela `usuario`. | [backend-java/README.md](backend-java/README.md) |
 | `analytics-python/` | Serviço em FastAPI: valida de novo, limpa e padroniza os dados, calcula as estatísticas e grava os dados analíticos no banco. | [analytics-python/README.md](analytics-python/README.md) |
 
@@ -138,7 +138,7 @@ Em cada pasta, copie `.env.example` para `.env` e preencha. Os arquivos `.env` n
 |---|---|
 | `analytics-python` | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSLMODE`, `ETL_API_KEY` |
 | `backend-java` | `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_EXPIRATION_MINUTES`, `CORS_ORIGINS`, `ADMIN_NOME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `UPLOAD_MAX_LINHAS`, `ETL_ENABLED`, `ETL_URL`, `ETL_KEY` |
-| `frontend` | `VITE_API_URL`, `VITE_MOCK_AUTH` |
+| `frontend-vue` | `VITE_API_URL`, `VITE_MOCK_AUTH` |
 
 `ETL_API_KEY` (Python) e `ETL_KEY` (back-end) são a mesma senha, inventada por você. Para gerar:
 
@@ -161,7 +161,7 @@ cd backend-java
 mvn spring-boot:run
 
 # 3. Front-end (porta 5173)
-cd frontend
+cd frontend-vue
 npm install
 npm run dev
 ```
@@ -220,6 +220,6 @@ O lote mais recente deve estar com status `PROCESSADO`.
 
 ## Documentação das camadas
 
-- [Front-end](frontend/README.md)
+- [Front-end](frontend-vue/README.md)
 - [Back-end](backend-java/README.md)
 - [Ciência de dados](analytics-python/README.md)
