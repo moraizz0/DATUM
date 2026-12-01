@@ -8,9 +8,9 @@ Projeto Integrador do curso de Análise e Desenvolvimento de Sistemas (ADS), SEN
 
 | Serviço | Produção | Local |
 |---|---|---|
-| Aplicação (front-end) | PREENCHER após o deploy | http://localhost:5173 |
-| API (back-end) | PREENCHER após o deploy | http://localhost:8080/api/health |
-| Serviço de dados (Python) | PREENCHER após o deploy | http://localhost:8000/saude |
+| Aplicação (front-end) | https://datum-ruddy.vercel.app/ | http://localhost:5173 | 
+| API (back-end) | https://datum-api-daniel.onrender.com | http://localhost:8080/api/health |
+| Serviço de dados (Python) | https://datum-l0mu.onrender.com | http://localhost:8000/saude |
 
 Enquanto o deploy não for feito, o projeto roda apenas localmente.
 

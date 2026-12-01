@@ -2,7 +2,7 @@
 
 Interface web do Datum, feita em Vue 3. Permite cadastrar e entrar no sistema, enviar a planilha de clientes, conferir os erros antes de qualquer gravação, acompanhar os indicadores em um dashboard e administrar as contas de usuário.
 
-Aplicação em produção: PREENCHER após o deploy (por exemplo, na Vercel). Local: http://localhost:5173.
+Aplicação em produção: https://datum-ruddy.vercel.app/. Local: http://localhost:5173.
 
 ## Tecnologias
 

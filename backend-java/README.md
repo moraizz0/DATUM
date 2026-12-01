@@ -2,7 +2,7 @@
 
 API em Java com Spring Boot. É a única porta de entrada do front-end: autentica o usuário, controla quem pode fazer o quê, valida de novo a planilha e repassa as linhas válidas ao serviço Python, que faz o processamento e a gravação.
 
-API em produção: PREENCHER após o deploy. Local: http://localhost:8080 (verificação em http://localhost:8080/api/health).
+API em produção: https://datum-api-daniel.onrender.com. Local: http://localhost:8080 (verificação em http://localhost:8080/api/health).
 
 ## Tecnologias
 

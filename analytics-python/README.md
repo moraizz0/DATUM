@@ -4,7 +4,7 @@ Serviço em Python responsável pelo ETL do Datum. Recebe do back-end as linhas 
 
 | | Endereço |
 |---|---|
-| Serviço em produção | PREENCHER após o deploy |
+| Serviço em produção | https://datum-l0mu.onrender.com |
 | Health check local | http://localhost:8000/saude |
 | Swagger UI (local) | http://localhost:8000/docs |
 | ReDoc (local) | http://localhost:8000/redoc |
